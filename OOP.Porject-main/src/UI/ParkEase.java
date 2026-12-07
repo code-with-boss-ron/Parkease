@@ -94,7 +94,6 @@ public class ParkEase extends JFrame {
         }
     }
 
-    /** Helper class to hold parsed data */
     public static class RecordEntry {
         public final String owner, plate, total;
         public RecordEntry(String owner, String plate, String total) {
@@ -104,7 +103,6 @@ public class ParkEase extends JFrame {
         }
     }
 
-    /** Intercepts RecordSystem output and parses it into a list for the Dashboard */
     public static List<RecordEntry> getSavedRecords() {
         List<RecordEntry> records = new ArrayList<>();
         PrintStream old = System.out;
@@ -119,24 +117,30 @@ public class ParkEase extends JFrame {
         }
 
         String text = bo.toString().trim();
-        if (text.isEmpty() || text.contains("No records")) return records;
+        if (text.isEmpty() || text.toLowerCase().contains("no records")) return records;
 
         String[] lines = text.split("\n");
         String currentPlate = "", currentOwner = "", currentTotal = "";
-        
-        for (String line : lines) {
-            line = line.trim();
-            if (line.startsWith("Plate Number:")) currentPlate = line.substring(13).trim();
-            else if (line.startsWith("Customer:")) currentOwner = line.substring(9).trim();
-            else if (line.startsWith("TOTAL PAYMENT:")) {
-                currentTotal = line.substring(14).trim();
+
+        for (String raw : lines) {
+            String line = raw.trim();
+            if (line.startsWith("Plate Number:")) {
+                currentPlate = line.substring("Plate Number:".length()).trim();
+            } else if (line.startsWith("Customer:")) {
+                currentOwner = line.substring("Customer:".length()).trim();
+            } else if (line.startsWith("TOTAL PAYMENT:")) {
+                currentTotal = line.substring("TOTAL PAYMENT:".length()).trim();
+                if (currentTotal.isEmpty()) currentTotal = "$0";
+                else if (!currentTotal.startsWith("$")) currentTotal = "$" + currentTotal;
                 records.add(new RecordEntry(currentOwner, currentPlate, currentTotal));
+                currentOwner = "";
+                currentPlate = "";
+                currentTotal = "";
             }
         }
         return records;
     }
 
-    /** Custom styled records dialog */
     public static void showRecordsDialog() {
         PrintStream old = System.out;
         ByteArrayOutputStream bo = new ByteArrayOutputStream();
@@ -155,7 +159,7 @@ public class ParkEase extends JFrame {
         JDialog dialog = new JDialog();
         dialog.setUndecorated(true);
         dialog.setBackground(new Color(0, 0, 0, 0));
-        
+
         JPanel panel = new JPanel() {
             @Override protected void paintComponent(Graphics g0) {
                 Graphics2D g = aa(g0);
@@ -176,7 +180,7 @@ public class ParkEase extends JFrame {
         area.setBackground(LIGHT);
         area.setForeground(NAVY);
         area.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        
+
         JScrollPane scroll = new JScrollPane(area);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         panel.add(scroll, BorderLayout.CENTER);
@@ -188,7 +192,7 @@ public class ParkEase extends JFrame {
         close.setFocusPainted(false);
         close.setBorder(BorderFactory.createEmptyBorder(10, 24, 10, 24));
         close.addActionListener(e -> dialog.dispose());
-        
+
         JPanel btnWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         btnWrap.setOpaque(false);
         btnWrap.add(close);
@@ -212,7 +216,6 @@ public class ParkEase extends JFrame {
     static String money(double v) { return String.format("$%.2f", v); }
     static String rate(double v)  { return v == Math.rint(v) ? "$" + (int) v : money(v); }
 
-    // ---------- Drawing helpers ----------
     public static Font f(int style, float size) {
         return new Font("SansSerif", style, (int) size).deriveFont(style, size);
     }
@@ -328,7 +331,6 @@ public class ParkEase extends JFrame {
         }
     }
 
-    // ---------- Reusable components ----------
     public interface Painter { void paint(Graphics2D g, int w, int h, boolean hover); }
 
     public static class Clickable extends JComponent {
@@ -460,38 +462,60 @@ public class ParkEase extends JFrame {
     }
 
     // =====================================================================
-    // 1. Welcome
+    // 1. Welcome (RESPONSIVE DESKTOP HERO)
     // =====================================================================
     static class Welcome extends Screen {
         Welcome() {
-            super(NAVY);
-            put(pill("Get started", WHITE, NAVY, null, 18, () -> go("login")), 28, 700, 334, 56);
-            put(pill("Admin sign in", null, WHITE, WHITE, 18, () -> go("admin")), 28, 770, 334, 36);
+            super(NAVY, 1280, 800);
+            
+            put(pill("Get started", WHITE, NAVY, null, 20, () -> go("login")), 740, 540, 320, 60);
+            put(pill("Admin sign in", null, WHITE, WHITE, 20, () -> go("admin")), 740, 620, 320, 60);
         }
+        
         @Override public void draw(Graphics2D g) {
             g.setColor(NAVY);
             g.fillRect(0, 0, W, H);
-            tunnel(g);
-            txt(g, "ParkEase", 28, 82, f(Font.BOLD, 26), WHITE);
-            rr(g, WHITE, 141, 206, 108, 108, 56);
-            boxTxt(g, "P", 141, 206, 108, 108, f(Font.BOLD, 68), NAVY);
-            rr(g, CHIP, 121, 336, 148, 34, 34);
+            
+            g.setColor(LINES);
+            g.setStroke(new BasicStroke(1.5f));
+            
+            g.draw(new Rectangle2D.Double(180, 150, 360, 340));
+            g.draw(new Rectangle2D.Double(260, 230, 200, 180));
+            
+            g.draw(new Line2D.Double(180, 150, 260, 230));
+            g.draw(new Line2D.Double(540, 150, 460, 230));
+            g.draw(new Line2D.Double(260, 410, 180, 490));
+            g.draw(new Line2D.Double(460, 410, 540, 490));
+            
+            g.draw(new Line2D.Double(180, 150, 0, 0));
+            g.draw(new Line2D.Double(540, 150, 800, 0));
+            g.draw(new Line2D.Double(180, 490, 0, 800));
+            g.draw(new Line2D.Double(540, 490, 800, 800));
+
+            txt(g, "ParkEase", 80, 100, f(Font.BOLD, 42), WHITE);
+            
+            rr(g, WHITE, 300, 250, 120, 120, 60);
+            boxTxt(g, "P", 300, 250, 120, 120, f(Font.BOLD, 76), NAVY);
+            
+            rr(g, CHIP, 280, 390, 160, 44, 44);
             g.setColor(YELLOW);
-            g.fill(new Ellipse2D.Double(135, 348, 9, 9));
-            txt(g, "Live availability", 152, 359, f(Font.BOLD, 15), YELLOW);
+            g.fill(new Ellipse2D.Double(300, 406, 12, 12));
+            txt(g, "Live status", 320, 420, f(Font.BOLD, 16), YELLOW);
+
+            txt(g, "Find a spot before", 740, 300, f(Font.BOLD, 52), WHITE);
+            txt(g, "you arrive.", 740, 360, f(Font.BOLD, 52), WHITE);
+            
+            txt(g, "Reserve covered parking, pay in the app", 740, 430, f(Font.PLAIN, 22), PALE);
+            txt(g, "and drive straight in.", 740, 465, f(Font.PLAIN, 22), PALE);
+
             Path2D wave = new Path2D.Double();
-            wave.moveTo(0, 463);
-            wave.curveTo(40, 445, 110, 428, 200, 428);
-            wave.curveTo(280, 428, 340, 440, 390, 448);
-            wave.lineTo(W, H);
-            wave.lineTo(0, H);
+            wave.moveTo(0, 720);
+            wave.curveTo(300, 650, 800, 800, 1280, 680);
+            wave.lineTo(1280, 800);
+            wave.lineTo(0, 800);
             wave.closePath();
             g.setColor(BLUE);
             g.fill(wave);
-            txt(g, "Find a spot before", 28, 522, f(Font.BOLD, 34), WHITE);
-            txt(g, "you arrive.", 28, 559, f(Font.BOLD, 34), WHITE);
-            txt(g, "Reserve covered parking, pay in the app and", 28, 595, f(Font.PLAIN, 16.5f), PALE);
-            txt(g, "drive straight in.", 28, 619, f(Font.PLAIN, 16.5f), PALE);
         }
     }
 
@@ -508,8 +532,17 @@ public class ParkEase extends JFrame {
             int[] xs = {20, 140, 261};
             Runnable[] acts = {
                 () -> go("reserve"),
-                () -> go("timer"),
-                () -> { if (booked) go("receipt"); else JOptionPane.showMessageDialog(this, "No receipts yet.", "Receipts", JOptionPane.INFORMATION_MESSAGE); }
+                () -> {
+                    if (booked) go("timer");
+                    else JOptionPane.showMessageDialog(this,
+                        "You have no active parking session.", "Find my car",
+                        JOptionPane.INFORMATION_MESSAGE);
+                },
+                () -> {
+                    if (booked) go("receipt");
+                    else JOptionPane.showMessageDialog(this, "No receipts yet.", "Receipts",
+                        JOptionPane.INFORMATION_MESSAGE);
+                }
             };
             for (int i = 0; i < 3; i++) {
                 final int k = kinds[i];
@@ -525,7 +558,11 @@ public class ParkEase extends JFrame {
             put(savedRow("Gym", "Elm Avenue Deck", "$3", () -> go("map")), 20, 648, 350, 64);
             put(navItem(3, "Home", true, () -> go("home")), 0, 765, 130, 60);
             put(navItem(4, "Map", false, () -> go("map")), 130, 765, 130, 60);
-            put(navItem(5, "Pass", false, () -> go("timer")), 260, 765, 130, 60);
+            put(navItem(5, "Pass", false, () -> {
+                if (booked) go("pass");
+                else JOptionPane.showMessageDialog(this, "No active pass yet.", "Pass",
+                    JOptionPane.INFORMATION_MESSAGE);
+            }), 260, 765, 130, 60);
         }
         static Clickable savedRow(String title, String sub, String price, Runnable action) {
             return new Clickable((g, w, h, hover) -> {
@@ -565,8 +602,22 @@ public class ParkEase extends JFrame {
     static class MapScreen extends Screen {
         MapScreen() {
             super(MAP);
+            
+            put(new Clickable((g, w, h, hover) -> {
+                rr(g, new Color(20, 40, 110, 20), 0, 3, w, h, w);
+                rr(g, WHITE, 0, 0, w, h - 2, w);
+                g.setColor(NAVY);
+                g.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                Path2D p = new Path2D.Double();
+                p.moveTo(w / 2.0 + 4, h / 2.0 - 9);
+                p.lineTo(w / 2.0 - 4, h / 2.0 - 1);
+                p.lineTo(w / 2.0 + 4, h / 2.0 + 7);
+                g.draw(p);
+            }, () -> go("home")), 20, 62, 48, 48);
+
             put(searchPill("Where are you headed?", () ->
-                JOptionPane.showInputDialog(this, "Where are you headed?", "Search", JOptionPane.PLAIN_MESSAGE)), 20, 56, 350, 60);
+                JOptionPane.showInputDialog(this, "Where are you headed?", "Search", JOptionPane.PLAIN_MESSAGE)), 80, 56, 290, 60);
+
             for (int i = 0; i < 2; i++) {
                 final int idx = i;
                 put(new Clickable((g, w, h, hover) -> {
@@ -676,6 +727,7 @@ public class ParkEase extends JFrame {
                 JOptionPane.showMessageDialog(this, "Gate opening\u2026 drive straight in!", "Open gate",
                     JOptionPane.INFORMATION_MESSAGE)), 28, 680, 334, 56);
             put(pill("Extend time", null, WHITE, WHITE, 19, () -> go("reserve")), 28, 748, 334, 56);
+            put(pill("Back to home", null, WHITE, null, 17, () -> go("home")), 28, 812, 334, 28);
         }
         @Override public void draw(Graphics2D g) {
             g.setColor(BLUE);
@@ -720,6 +772,7 @@ public class ParkEase extends JFrame {
             put(pill("Walk me to my car", null, WHITE, null, 18, () ->
                 JOptionPane.showMessageDialog(this, "Head to Level 2, Bay 14.\nTake the elevator to B2 and turn left.",
                     "Walk me to my car", JOptionPane.INFORMATION_MESSAGE)), 28, 770, 334, 36);
+            put(pill("Back to home", null, WHITE, null, 17, () -> go("home")), 28, 812, 334, 28);
         }
         @Override public void draw(Graphics2D g) {
             g.setColor(NAVY);
@@ -941,7 +994,7 @@ public class ParkEase extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         root.add(new Welcome(), "welcome");
         root.add(new AdminLogin(), "admin");
-        root.add(new AdminServer(), "adminDashboard");   
+        root.add(new AdminServer(), "adminDashboard");
         root.add(new Login(), "login");
         root.add(new Home(), "home");
         root.add(new MapScreen(), "map");

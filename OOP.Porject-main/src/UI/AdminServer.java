@@ -7,17 +7,11 @@ import java.util.List;
 public class AdminServer extends ParkEase.Screen {
 
     public AdminServer() {
-        super(ParkEase.BG, 900, 844);
-
-        put(ParkEase.pill("Sign out", null, ParkEase.WHITE, ParkEase.WHITE, 14, () -> {
-            ParkEase.isAdmin = false;
-            ParkEase.adminUser = "";
-            ParkEase.go("welcome");
-        }), 790, 22, 70, 30);
+        super(ParkEase.BG, 1280, 800);
 
         String[] navLabels = {"Dashboard", "Records", "Garages", "Settings"};
         int[] navKinds = {3, 2, 4, 0};
-        int[] navYs = {240, 296, 352, 408};
+        int[] navYs = {200, 260, 320, 380};
 
         for (int i = 0; i < navLabels.length; i++) {
             final int idx = i;
@@ -26,83 +20,95 @@ public class AdminServer extends ParkEase.Screen {
                 if (active) ParkEase.rr(g, new Color(0x1A3A8A), 0, 0, w, h, 12);
                 else if (hover) ParkEase.rr(g, new Color(0x13316E), 0, 0, w, h, 12);
 
-                ParkEase.icon(g, navKinds[idx], 20, h / 2.0,
-                    active ? ParkEase.YELLOW : ParkEase.PALE);
-                ParkEase.txt(g, navLabels[idx], 44, h / 2.0 + 6,
-                    ParkEase.f(Font.BOLD, 15),
+                ParkEase.icon(g, navKinds[idx], 30, h / 2.0, active ? ParkEase.YELLOW : ParkEase.PALE);
+                ParkEase.txt(g, navLabels[idx], 60, h / 2.0 + 6, ParkEase.f(Font.BOLD, 15),
                     active ? ParkEase.WHITE : ParkEase.PALE);
             }, () -> {
                 if (idx == 1) ParkEase.showRecordsDialog();
-                else if (idx == 2) ParkEase.go("map");
-                else if (idx == 3) JOptionPane.showMessageDialog(this, "Settings coming soon.");
-            }), 16, navYs[i], 180, 44);
+                else if (idx == 2) JOptionPane.showMessageDialog(this,
+                    "Garage management coming soon.", "Garages", JOptionPane.INFORMATION_MESSAGE);
+                else if (idx == 3) JOptionPane.showMessageDialog(this,
+                    "Settings coming soon.", "Settings", JOptionPane.INFORMATION_MESSAGE);
+            }), 20, navYs[i], 220, 48);
         }
+
+        put(ParkEase.pill("Sign out", null, ParkEase.WHITE, ParkEase.WHITE, 14, () -> {
+            ParkEase.isAdmin = false;
+            ParkEase.adminUser = "";
+            ParkEase.booked = false;
+            ParkEase.go("welcome");
+        }), 1140, 26, 110, 36);
     }
 
     @Override
     public void draw(Graphics2D g) {
-        g.setColor(ParkEase.BG);
-        g.fillRect(0, 0, W, H);
-
-        ParkEase.rr(g, ParkEase.NAVY, 0, 0, W, 76, 0);
-        ParkEase.txt(g, "ParkEase Admin", 24, 46, ParkEase.f(Font.BOLD, 20), ParkEase.WHITE);
-        ParkEase.txt(g, ParkEase.adminUser.isEmpty() ? "admin" : ParkEase.adminUser, 24, 64,
-            ParkEase.f(Font.PLAIN, 12), ParkEase.PALE);
-
-        ParkEase.rr(g, ParkEase.NAVY, 0, 76, 212, H - 76, 0);
-        ParkEase.ctxt(g, "MENU", 106, 220, ParkEase.f(Font.BOLD, 12), ParkEase.PALE);
-
-        // Fetch the real records dynamically
-        List<ParkEase.RecordEntry> records = ParkEase.getSavedRecords();
+        int w = W, h = H;
         
-        // Compute stats
+        g.setColor(ParkEase.BG);
+        g.fillRect(0, 0, w, h);
+
+        ParkEase.rr(g, ParkEase.NAVY, 0, 0, w, 88, 0);
+        ParkEase.txt(g, "ParkEase Admin", 280, 46, ParkEase.f(Font.BOLD, 24), ParkEase.WHITE);
+        ParkEase.txt(g, ParkEase.adminUser.isEmpty() ? "admin" : ParkEase.adminUser, 
+            1020, 50, ParkEase.f(Font.PLAIN, 14), ParkEase.PALE);
+
+        ParkEase.rr(g, new Color(0x081C5A), 0, 0, 260, h, 0);
+        ParkEase.rr(g, ParkEase.NAVY, 0, 0, 260, 88, 0);
+        ParkEase.txt(g, "ParkEase", 32, 50, ParkEase.f(Font.BOLD, 26), ParkEase.WHITE);
+        ParkEase.rr(g, ParkEase.CHIP, 32, 104, 196, 1, 0); 
+        ParkEase.txt(g, "MENU", 32, 160, ParkEase.f(Font.BOLD, 12), ParkEase.PALE);
+
+        List<ParkEase.RecordEntry> records = ParkEase.getSavedRecords();
         int totalRecords = records.size();
-        int activeRecords = records.size();
         int totalRevenue = 0;
         for (ParkEase.RecordEntry r : records) {
-            try { totalRevenue += Integer.parseInt(r.total.replace("$", "").trim()); } catch (Exception ignored) {}
+            try { totalRevenue += Integer.parseInt(r.total.replace("$", "").trim()); } 
+            catch (Exception ignored) {}
         }
 
-        int cx = 240, cardW = 200, cardH = 100;
-        drawStatCard(g, cx, 110, cardW, cardH, "Total", String.valueOf(totalRecords), ParkEase.YELLOW);
-        drawStatCard(g, cx + cardW + 20, 110, cardW, cardH, "Active", String.valueOf(activeRecords), ParkEase.BLUE);
-        drawStatCard(g, cx + (cardW + 20) * 2, 110, cardW, cardH, "Revenue", "$" + totalRevenue, ParkEase.CHIP);
-
-        int tableX = 240, tableY = 280, tableW = 620;
-        ParkEase.txt(g, "Recent bookings", tableX, tableY, ParkEase.f(Font.BOLD, 18), ParkEase.NAVY);
+        int contentX = 300;
+        int availableW = w - contentX - 24;
+        int cardGap = 24;
         
-        // Table Header
-        ParkEase.rr(g, ParkEase.NAVY, tableX, tableY + 18, tableW, 36, 8);
-        ParkEase.txt(g, "Plate", tableX + 16, tableY + 42, ParkEase.f(Font.BOLD, 14), ParkEase.WHITE);
-        ParkEase.txt(g, "Owner", tableX + 180, tableY + 42, ParkEase.f(Font.BOLD, 14), ParkEase.WHITE);
-        ParkEase.rtxt(g, "Total", tableX + tableW - 16, tableY + 42, ParkEase.f(Font.BOLD, 14), ParkEase.WHITE);
+        int cardW = (availableW - (cardGap * 2)) / 3;
+        int cardH = 120;
+        
+        drawStatCard(g, contentX, 130, cardW, cardH, "Total Bookings", String.valueOf(totalRecords), ParkEase.YELLOW);
+        drawStatCard(g, contentX + cardW + cardGap, 130, cardW, cardH, "Total Revenue", "$" + totalRevenue, ParkEase.BLUE);
+        drawStatCard(g, contentX + (cardW + cardGap) * 2, 130, cardW, cardH, "Active Now", String.valueOf(ParkEase.booked ? 1 : 0), ParkEase.CHIP);
 
-        // Table Rows (display only the first 5 for the dashboard)
-        int displayCount = Math.min(records.size(), 5);
+        int tableX = contentX, tableY = 300, tableW = availableW;
+        ParkEase.txt(g, "Recent bookings", tableX, tableY, ParkEase.f(Font.BOLD, 22), ParkEase.NAVY);
+
+        ParkEase.rr(g, ParkEase.NAVY, tableX, tableY + 20, tableW, 48, 8);
+        ParkEase.txt(g, "Plate Number", tableX + 24, tableY + 50, ParkEase.f(Font.BOLD, 14), ParkEase.WHITE);
+        ParkEase.txt(g, "Owner Name", tableX + 250, tableY + 50, ParkEase.f(Font.BOLD, 14), ParkEase.WHITE);
+        ParkEase.rtxt(g, "Total", tableX + tableW - 24, tableY + 50, ParkEase.f(Font.BOLD, 14), ParkEase.WHITE);
+
+        int displayCount = Math.min(records.size(), 8);
         for (int i = 0; i < displayCount; i++) {
             ParkEase.RecordEntry row = records.get(i);
-            int rowY = tableY + 54 + i * 40;
-            ParkEase.rr(g, (i % 2 == 0) ? ParkEase.WHITE : ParkEase.LIGHT,
-                tableX, rowY, tableW, 40, 0);
-            ParkEase.txt(g, row.plate, tableX + 16, rowY + 26, ParkEase.f(Font.PLAIN, 15), ParkEase.NAVY);
-            ParkEase.txt(g, row.owner, tableX + 180, rowY + 26, ParkEase.f(Font.PLAIN, 15), ParkEase.GRAY);
-            ParkEase.rtxt(g, row.total, tableX + tableW - 16, rowY + 26, ParkEase.f(Font.BOLD, 15), ParkEase.NAVY);
-        }
-        
-        if (displayCount == 0) {
-            ParkEase.ctxt(g, "No records found.", tableX + tableW / 2.0, tableY + 90, ParkEase.f(Font.PLAIN, 14), ParkEase.GRAY);
+            int rowY = tableY + 68 + i * 52;
+            
+            ParkEase.rr(g, (i % 2 == 0) ? ParkEase.WHITE : ParkEase.LIGHT, tableX, rowY, tableW, 52, 0);
+            ParkEase.txt(g, row.plate, tableX + 24, rowY + 31, ParkEase.f(Font.PLAIN, 15), ParkEase.NAVY);
+            ParkEase.txt(g, row.owner, tableX + 250, rowY + 31, ParkEase.f(Font.PLAIN, 15), ParkEase.GRAY);
+            ParkEase.rtxt(g, row.total, tableX + tableW - 24, rowY + 31, ParkEase.f(Font.BOLD, 15), ParkEase.NAVY);
         }
 
-        ParkEase.ctxt(g, "All data is sample data for demo purposes.",
-            W / 2.0, H - 30, ParkEase.f(Font.PLAIN, 14), ParkEase.GRAY);
+        if (displayCount == 0) {
+            ParkEase.rr(g, ParkEase.WHITE, tableX, tableY + 68, tableW, 100, 0);
+            ParkEase.ctxt(g, "No records found.", tableX + tableW / 2.0, tableY + 125, ParkEase.f(Font.PLAIN, 16), ParkEase.GRAY);
+        }
+
+        ParkEase.ctxt(g, "All data is sample data for demo purposes.", w / 2.0 + 130, h - 30, ParkEase.f(Font.PLAIN, 13), ParkEase.GRAY);
     }
 
-    private static void drawStatCard(Graphics2D g, int x, int y, int w, int h,
-                                      String label, String value, Color accent) {
+    private static void drawStatCard(Graphics2D g, int x, int y, int w, int h, String label, String value, Color accent) {
         ParkEase.rr(g, ParkEase.WHITE, x, y, w, h, 16);
         g.setColor(accent);
-        g.fillRoundRect(x + 16, y + 16, 8, h - 32, 8, 8);
-        ParkEase.txt(g, label, x + 32, y + 38, ParkEase.f(Font.PLAIN, 14), ParkEase.GRAY);
-        ParkEase.txt(g, value, x + 32, y + 75, ParkEase.f(Font.BOLD, 26), ParkEase.NAVY);
+        g.fillRoundRect(x + 20, y + 24, 8, h - 48, 8, 8);
+        ParkEase.txt(g, label, x + 44, y + 42, ParkEase.f(Font.PLAIN, 16), ParkEase.GRAY);
+        ParkEase.txt(g, value, x + 44, y + 85, ParkEase.f(Font.BOLD, 34), ParkEase.NAVY);
     }
 }
