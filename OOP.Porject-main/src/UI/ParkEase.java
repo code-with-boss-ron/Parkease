@@ -391,14 +391,10 @@ public class ParkEase extends JFrame {
     // =====================================================================
     static class Welcome extends Screen {
         Welcome() {
-        super(NAVY);
-
-    put(pill("Get started", WHITE, NAVY, null, 18,
-        () -> go("login")), 28, 690, 334, 56);
-
-    put(pill("Admin Dashboard", null, WHITE, WHITE, 16,
-        ParkEase::openAdminDashboard), 28, 760, 334, 40);
-}
+            super(NAVY);
+            put(pill("Get started", WHITE, NAVY, null, 18, () -> go("login")), 28, 700, 334, 56);
+            put(pill("Admin Dashboard", null, WHITE, WHITE, 15,
+                    ParkEase::openAdminDashboard), 28, 770, 334, 40);
         }
 
         @Override void draw(Graphics2D g) {
@@ -842,6 +838,11 @@ public class ParkEase extends JFrame {
             rtxt(g, String.valueOf(bkTotal), 338, 542, f(Font.BOLD, 30), NAVY);
             ctxt(g, "Thank you for parking with us!", W / 2.0, 588, f(Font.PLAIN, 15), GRAY);
         }
+    }
+
+    /** Opens the administrator dashboard in a separate window. */
+    static void openAdminDashboard() {
+        SwingUtilities.invokeLater(() -> new AdminServer().start());
     }
 
     // =====================================================================
