@@ -391,8 +391,14 @@ public class ParkEase extends JFrame {
     // =====================================================================
     static class Welcome extends Screen {
         Welcome() {
-            super(NAVY);
-            put(pill("Get started", WHITE, NAVY, null, 18, () -> go("login")), 28, 700, 334, 56);
+        super(NAVY);
+
+    put(pill("Get started", WHITE, NAVY, null, 18,
+        () -> go("login")), 28, 690, 334, 56);
+
+    put(pill("Admin Dashboard", null, WHITE, WHITE, 16,
+        ParkEase::openAdminDashboard), 28, 760, 334, 40);
+}
         }
 
         @Override void draw(Graphics2D g) {
