@@ -1,5 +1,15 @@
 package UI;
 
+import org.jxmapviewer.JXMapViewer;
+import org.jxmapviewer.OSMTileFactoryInfo;
+import org.jxmapviewer.input.PanMouseInputListener;
+import org.jxmapviewer.input.ZoomMouseWheelListenerCursor;
+import org.jxmapviewer.viewer.DefaultTileFactory;
+import org.jxmapviewer.viewer.DefaultWaypoint;
+import org.jxmapviewer.viewer.GeoPosition;
+import org.jxmapviewer.viewer.Waypoint;
+import org.jxmapviewer.viewer.WaypointPainter;
+
 import FileHandling.RecordSystem;
 import MODELS.Car;
 import MODELS.Motorcycle;
@@ -906,8 +916,58 @@ public class ParkEase extends JFrame {
         private final Clickable search, reserve, back;
         private final Clickable[] garages = new Clickable[2];
 
+                static final GeoPosition[] G_POS = {
+            new GeoPosition(14.1080, 121.1410),   // Central Garage (edit these)
+            new GeoPosition(14.1105, 121.1445)    // Harbor Street Lot
+        };
+        final JXMapViewer map = new JXMapViewer();
+
+        void setupMap() {
+            System.setProperty("http.agent", "ParkEaseSchoolProject/1.0"); // OSM rejects default Java agent
+            map.setTileFactory(new DefaultTileFactory(new OSMTileFactoryInfo()));
+            map.setZoom(3);
+            map.setAddressLocation(G_POS[0]);
+
+            javax.swing.event.MouseInputListener pan = new PanMouseInputListener(map);
+            map.addMouseListener(pan);
+            map.addMouseMotionListener(pan);
+            map.addMouseWheelListener(new ZoomMouseWheelListenerCursor(map));
+
+            WaypointPainter<Waypoint> wp = new WaypointPainter<>();
+            wp.setWaypoints(new java.util.HashSet<Waypoint>(java.util.Arrays.asList(
+                new DefaultWaypoint(G_POS[0]), new DefaultWaypoint(G_POS[1]))));
+            wp.setRenderer((g, viewer, w) -> {
+                java.awt.geom.Point2D p = viewer.getTileFactory().geoToPixel(w.getPosition(), viewer.getZoom());
+                int i = (w.getPosition().equals(G_POS[0])) ? 0 : 1;
+                String s = rate(G_RATE[i]) + "/hr";
+                int tw = g.getFontMetrics(f(Font.BOLD, 17)).stringWidth(s) + 24;
+                tag(g, s, (int) p.getX() - tw / 2, (int) p.getY() - 46, tw, sel == i);
+                g.setColor(NAVY);
+                g.fill(new Ellipse2D.Double(p.getX() - 5, p.getY() - 5, 10, 10));
+            });
+            map.setOverlayPainter(wp);
+
+            // click a price tag to select that garage
+            map.addMouseListener(new MouseAdapter() {
+                public void mouseClicked(MouseEvent e) {
+                    Rectangle vb = map.getViewportBounds();
+                    for (int i = 0; i < 2; i++) {
+                        java.awt.geom.Point2D p = map.getTileFactory().geoToPixel(G_POS[i], map.getZoom());
+                        double sx = p.getX() - vb.x, sy = p.getY() - vb.y;
+                        if (Math.abs(e.getX() - sx) < 45 && e.getY() > sy - 50 && e.getY() < sy + 6) {
+                            sel = i;
+                            map.repaint();
+                            MapScreen.this.repaint();
+                        }
+                    }
+                }
+            });
+        }
+
         MapScreen() {
             super(MAP, 1);
+            setupMap();
+            add(map);
             back = backButton(() -> goBack()); // Use dynamic history back
             add(back);
             
@@ -925,7 +985,7 @@ public class ParkEase extends JFrame {
                     rtxt(g, "/hr", w - 18, 48, f(Font.PLAIN, 15), GRAY);
                     int hrW = g.getFontMetrics(f(Font.PLAIN, 15)).stringWidth("/hr");
                     rtxt(g, rate(G_RATE[idx]), w - 18 - hrW, 48, f(Font.BOLD, 27), NAVY);
-                }, () -> { sel = idx; MapScreen.this.repaint(); });
+                }, () -> { sel = idx; map.setAddressLocation(G_POS[idx]); map.repaint(); MapScreen.this.repaint(); });
                 add(garages[i]);
             }
             reserve = pill(() -> "Reserve " + G_NAME[sel], BLUE, WHITE, null, 19, () -> go("reserve"));
@@ -934,6 +994,7 @@ public class ParkEase extends JFrame {
 
         @Override protected void arrange() {
             super.arrange();
+            map.setVisible(!compact);
             if (compact) {
                 int c = col() + 20;
                 place(back, c, 82, 48, 48);
@@ -948,6 +1009,7 @@ public class ParkEase extends JFrame {
             place(garages[0], 32, BAR + 160, SIDE - 64, 80);
             place(garages[1], 32, BAR + 254, SIDE - 64, 80);
             place(reserve, 32, H - 92, SIDE - 64, 56);
+            place(map, SIDE, BAR, W - SIDE, H - BAR);
         }
 
         static void tag(Graphics2D g, String s, int x, int y, int w, boolean selected) {
@@ -978,16 +1040,6 @@ public class ParkEase extends JFrame {
                 drawBar(g);
                 return;
             }
-            roads(g, SIDE, BAR, W, H);
-            int mw = W - SIDE, mh = H - BAR;
-            tag(g, rate(G_RATE[0]) + "/hr", SIDE + (int) (mw * 0.28) - 26, BAR + (int) (mh * 0.30) - 40, 72, sel == 0);
-            tag(g, rate(G_RATE[1]), SIDE + (int) (mw * 0.74) - 30, BAR + (int) (mh * 0.46), 73, sel == 1);
-            tag(g, "$5", SIDE + (int) (mw * 0.12), BAR + (int) (mh * 0.66), 47, false);
-            double dx = SIDE + mw * 0.52, dy = BAR + mh * 0.50;
-            g.setColor(WHITE);
-            g.fill(new Ellipse2D.Double(dx, dy, 28, 28));
-            g.setColor(NAVY);
-            g.fill(new Ellipse2D.Double(dx + 4, dy + 4, 20, 20));
 
             g.setColor(WHITE);
             g.fillRect(0, BAR, SIDE, H - BAR);
@@ -1024,6 +1076,7 @@ public class ParkEase extends JFrame {
 
         @Override protected void arrange() {
             super.arrange();
+
             if (compact) {
                 int c = col() + 20;
                 place(back, c, 78, 48, 48);
