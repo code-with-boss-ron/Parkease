@@ -64,6 +64,8 @@ public class Main {
 
         // FILE HANDLING
         ParkingSystem.saveReceipt(receipt);
+        // same record file the ParkEase screens read
+        RecordSystem.saveRecord(ownerName, plateNum, brand, vehicleType, hours, total, timeIn, timeOut);
 
         System.out.print("\nView all saved records? (yes/no): ");
         String choice = input.nextLine();

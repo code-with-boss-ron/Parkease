@@ -2,6 +2,8 @@ package FileHandling;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class RecordSystem {
@@ -54,31 +56,43 @@ public class RecordSystem {
         }
     }
 
-    public static void showRecords() {
+    /** Every saved record, oldest first. Old lines have 6 fields, newer ones 8 (with times). */
+    public static List<String[]> getAllRecords() {
+        List<String[]> records = new ArrayList<>();
         File file = new File(FILE_NAME);
-        if (!file.exists()) {
+        if (!file.exists()) return records;
+        try (Scanner reader = new Scanner(file)) {
+            while (reader.hasNextLine()) {
+                String[] parts = reader.nextLine().split("\\|");
+                if (parts.length >= 6) records.add(parts);
+            }
+        } catch (IOException e) {
+            System.out.println("Could not read records: " + e.getMessage());
+        }
+        return records;
+    }
+
+    public static void showRecords() {
+        List<String[]> records = getAllRecords();
+        if (records.isEmpty()) {
             System.out.println("No records yet.");
             return;
         }
 
         int earnings = 0;
         System.out.println("\n===== PARKING RECORDS =====");
-        try (Scanner reader = new Scanner(file)) {
-            while (reader.hasNextLine()) {
-                String[] parts = reader.nextLine().split("\\|");
-                if (parts.length == 6) {
-                    System.out.println("Owner: " + parts[0]
-                            + " | Plate: " + parts[1]
-                            + " | " + parts[3] + " (" + parts[2] + ")"
-                            + " | Hours: " + parts[4]
-                            + " | Paid: " + parts[5]);
-                    earnings += Integer.parseInt(parts[5]);
-                }
+        for (String[] parts : records) {
+            System.out.println("Owner: " + parts[0]
+                    + " | Plate: " + parts[1]
+                    + " | " + parts[3] + " (" + parts[2] + ")"
+                    + " | Hours: " + parts[4]
+                    + " | Paid: " + parts[5]
+                    + (parts.length >= 8 ? " | " + parts[6] + " - " + parts[7] : ""));
+            try {
+                earnings += Integer.parseInt(parts[5].trim());
+            } catch (NumberFormatException e) {
+                System.out.println("  (this record has an invalid payment value)");
             }
-        } catch (IOException e) {
-            System.out.println("Could not read records: " + e.getMessage());
-        } catch (NumberFormatException e) {
-            System.out.println("A record has an invalid payment value.");
         }
         System.out.println("Total earnings: " + earnings);
     }
