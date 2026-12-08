@@ -92,4 +92,28 @@ public class RecordSystem {
         }
     }
     
+        public static void saveRecord(String owner, String plate, String brand,
+            String vehicleType, int hours, int total, String timeIn, String timeOut) {
+        createFile();
+        try (FileWriter writer = new FileWriter(FILE_NAME, true)) {
+            writer.write(owner + "|" + plate + "|" + brand + "|" + vehicleType + "|"
+                    + hours + "|" + total + "|" + timeIn + "|" + timeOut + "\n");
+        } catch (IOException e) {
+            System.out.println("Could not save record: " + e.getMessage());
+        }
+    }
+        public static String[] getLastRecord(String plate) {
+        File file = new File(FILE_NAME);
+        if (!file.exists()) return null;
+        String[] last = null;
+        try (Scanner reader = new Scanner(file)) {
+            while (reader.hasNextLine()) {
+                String[] parts = reader.nextLine().split("\\|");
+                if (parts.length >= 6 && parts[1].equalsIgnoreCase(plate)) last = parts;
+            }
+        } catch (IOException e) {
+            return null;
+        }
+        return last;
+    }
 }

@@ -80,17 +80,62 @@ public class ParkEase extends JFrame {
             java.time.format.DateTimeFormatter fm = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
             bkIn = in.format(fm);
             bkOut = in.plusHours(hours).format(fm);
+            bkEndAt = java.time.LocalDateTime.now().plusHours(hours);
             bkMinutes = hours * 60;
             bkHours = hours;
             bkRate = rate;
             bkTotal = total;
             bkType = v.getVehicleType();
-            RecordSystem.saveRecord(ownerName, plateNum, brand, bkType, hours, total);
+            RecordSystem.saveRecord(ownerName, plateNum, brand, bkType, hours, total, bkIn, bkOut);
             booked = true;
             go("receipt");
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(null, "Could not save booking: " + ex.getMessage(),
                 "ParkEase", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+        static java.time.LocalDateTime bkEndAt = null;   // when the booking ends
+
+    static long secondsLeft() {
+        if (!booked || bkEndAt == null) return 0;
+        long s = java.time.Duration.between(java.time.LocalDateTime.now(), bkEndAt).getSeconds();
+        return Math.max(0, s);
+    }
+
+    static String countdown() {
+        long s = secondsLeft();
+        return String.format("%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60);
+    }
+    
+
+    
+        /** Restores the last saved booking for this plate so Receipts works after a restart. */
+    static void loadLastRecord(String plate) {
+        System.out.println("Reading: " + new java.io.File("parking_records.txt").getAbsolutePath());
+        booked = false;
+        String[] r = RecordSystem.getLastRecord(plate);
+        if (r == null) return;
+        try {
+            bkType = r[3];
+            bkHours = Integer.parseInt(r[4]);
+            bkTotal = Integer.parseInt(r[5]);
+            bkEndAt = java.time.LocalDate.now().atTime(java.time.LocalTime.parse(bkIn)).plusHours(bkHours);
+            bkMinutes = bkHours * 60;
+            bkRate = bkHours > 0 ? bkTotal / bkHours : 0;
+            bkIn  = r.length >= 8 ? r[6] : "--:--";
+            bkOut = r.length >= 8 ? r[7] : "--:--";
+
+            try {
+                bkEndAt = java.time.LocalDate.now().atTime(java.time.LocalTime.parse(bkIn)).plusHours(bkHours);
+                } 
+            catch (Exception ex) {
+                bkEndAt = null;
+            }
+
+            booked = true;
+        } catch (NumberFormatException e) {
+            booked = false;
         }
     }
 
@@ -433,17 +478,39 @@ public class ParkEase extends JFrame {
 
         public abstract void draw(Graphics2D g);
 
-        @Override public void paintComponent(Graphics g0) {
-            Graphics2D g = aa(g0);
-            g.setColor(bg);
-            g.fillRect(0, 0, getWidth(), getHeight());
-            double s = Math.min(getWidth() / (double) W, getHeight() / (double) H);
-            g.translate((getWidth() - W * s) / 2.0, (getHeight() - H * s) / 2.0);
-            g.scale(s, s);
-            g.clipRect(0, 0, W, H);
-            draw(g);
-            g.dispose();
+        @Override protected void paintComponent(Graphics g0) {
+        Graphics2D g = aa(g0);
+
+        // 1. Stage background fills the entire window
+        g.setPaint(new GradientPaint(0, 0, new Color(0x061A5A),
+                getWidth(), getHeight(), new Color(0x1746D6)));
+        g.fillRect(0, 0, getWidth(), getHeight());
+
+        double s  = Math.min(getWidth() / (double) W, getHeight() / (double) H);
+        double ox = (getWidth()  - W * s) / 2.0;
+        double oy = (getHeight() - H * s) / 2.0;
+        boolean wide = getWidth() > getHeight() * 0.8;
+
+        // 2. Soft shadow behind the phone card
+        if (wide) {
+            for (int i = 14; i >= 1; i--) {
+                g.setColor(new Color(0, 0, 0, 5));
+                double grow = i * 2.0 * s;
+                g.fill(new RoundRectangle2D.Double(ox - grow, oy - grow + 8 * s,
+                        W * s + grow * 2, H * s + grow * 2, (44 * s) + grow, (44 * s) + grow));
+            }
         }
+
+        // 3. Draw the screen, clipped to a rounded card
+        g.translate(ox, oy);
+        g.scale(s, s);
+        if (wide) g.clip(new RoundRectangle2D.Double(0, 0, W, H, 40, 40));
+        else      g.clipRect(0, 0, W, H);
+        g.setColor(bg);
+        g.fillRect(0, 0, W, H);
+        draw(g);
+        g.dispose();
+    }
 
         public <T extends JComponent> T put(T c, int x, int y, int w, int h) {
             c.putClientProperty("d", new Rectangle(x, y, w, h));
@@ -579,20 +646,28 @@ public class ParkEase extends JFrame {
             g.setColor(BG);
             g.fillRect(0, 0, W, H);
             txt(g, ownerName.isEmpty() ? "Good morning" : "Good morning, " + ownerName, 20, 73, f(Font.PLAIN, 16), GRAY);
-            txt(g, "Where are you parking", 20, 111, f(Font.BOLD, 31), NAVY);
+            txt(g, "Looking for a Parking spot", 20, 111, f(Font.BOLD, 25), NAVY);
             txt(g, "today?", 20, 146, f(Font.BOLD, 31), NAVY);
             rr(g, BLUE, 20, 238, 350, 195, 30);
-            rr(g, CHIP, 40, 258, 118, 30, 30);
+            boolean active = secondsLeft() > 0;
+            Font chipF = f(Font.BOLD, 15);
+            String chipText = active ? "Parked now" : "No vehicle parked";
+            int chipW = g.getFontMetrics(chipF).stringWidth(chipText) + 44;
+            rr(g, CHIP, 40, 258, chipW, 30, 30);
             g.setColor(YELLOW);
             g.fill(new Ellipse2D.Double(52, 269, 9, 9));
-            txt(g, "Parked now", 68, 279, f(Font.BOLD, 15), YELLOW);
+            txt(g, chipText, 68, 279, chipF, YELLOW);
+
             txt(g, G_NAME[0], 40, 326, f(Font.BOLD, 26), WHITE);
             txt(g, "Level 2 \u00B7 Bay 14", 40, 349, f(Font.PLAIN, 16), PALE);
-            txt(g, "1h 42m", 40, 407, f(Font.BOLD, 48), YELLOW);
-            int tw = g.getFontMetrics(f(Font.BOLD, 48)).stringWidth("1h 42m");
+
+            String left = countdown();
+            txt(g, left, 40, 407, f(Font.BOLD, 48), YELLOW);
+            int tw = g.getFontMetrics(f(Font.BOLD, 48)).stringWidth(left);
             txt(g, "left", 40 + tw + 8, 407, f(Font.PLAIN, 16), PALE);
             txt(g, "Saved places", 20, 558, f(Font.BOLD, 22), NAVY);
             rr(g, WHITE, 0, 760, W, 140, 48);
+            new javax.swing.Timer(1000, e -> repaint()).start();
         }
     }
 
